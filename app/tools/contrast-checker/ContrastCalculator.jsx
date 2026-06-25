@@ -148,16 +148,16 @@ const getBackgroundAlternatives = (fgHex, bgHex, filterMin, targetRatio) => {
   const fgHsl = colord(fgHex).toHsl();
   const bgHsl = colord(bgHex).toHsl();
   const candidates = [];
-  
+
   const hues = [
-    bgHsl.h, 
-    (bgHsl.h + 30) % 360, 
-    (bgHsl.h - 30 + 360) % 360, 
-    (bgHsl.h + 120) % 360, 
+    bgHsl.h,
+    (bgHsl.h + 30) % 360,
+    (bgHsl.h - 30 + 360) % 360,
+    (bgHsl.h + 120) % 360,
     (bgHsl.h + 180) % 360,
     (bgHsl.h + 240) % 360
   ];
-  
+
   hues.forEach(h => {
     [bgHsl.s, Math.max(10, bgHsl.s - 25), 8].forEach(s => {
       for (let l = 5; l <= 95; l += 5) {
@@ -185,16 +185,16 @@ const getForegroundAlternatives = (fgHex, bgHex, filterMin, targetRatio) => {
   const fgHsl = colord(fgHex).toHsl();
   const bgHsl = colord(bgHex).toHsl();
   const candidates = [];
-  
+
   const hues = [
-    fgHsl.h, 
-    (fgHsl.h + 30) % 360, 
-    (fgHsl.h - 30 + 360) % 360, 
-    (fgHsl.h + 120) % 360, 
+    fgHsl.h,
+    (fgHsl.h + 30) % 360,
+    (fgHsl.h - 30 + 360) % 360,
+    (fgHsl.h + 120) % 360,
     (fgHsl.h + 180) % 360,
     (fgHsl.h + 240) % 360
   ];
-  
+
   hues.forEach(h => {
     [fgHsl.s, Math.max(10, fgHsl.s - 25), 8].forEach(s => {
       for (let l = 5; l <= 95; l += 5) {
@@ -279,15 +279,15 @@ const getCombinationAlternatives = (fgHex, bgHex, filterMin, targetRatio) => {
 
 const parseColorInput = (val) => {
   const trimmed = val.trim();
-  
+
   // Remove degree symbol which is common in HSL displays
   const cleanVal = trimmed.replace(/°/g, '');
-  
+
   // 1. Direct match with colord validity (e.g. rgb(255, 255, 255), hsl(0, 0%, 4%), #ffffff, red)
   if (colord(cleanVal).isValid()) {
     return colord(cleanVal).toHex().toUpperCase();
   }
-  
+
   // 2. Comma-separated values check
   const commaMatch = cleanVal.match(/^(\d{1,3})\s*,\s*(\d{1,3})%?\s*,\s*(\d{1,3})%?$/);
   if (commaMatch) {
@@ -317,7 +317,7 @@ const parseColorInput = (val) => {
       return colord(hexStr).toHex().toUpperCase();
     }
   }
-  
+
   return null;
 };
 
@@ -334,12 +334,12 @@ const StatusBadge = ({ pass }) => (
 );
 
 export default function ContrastCalculator() {
-  const [fg, setFg] = useState('#0A0A0A'); 
+  const [fg, setFg] = useState('#0A0A0A');
   const [bg, setBg] = useState('#FFFFFF');
 
   const [fgText, setFgText] = useState('#0A0A0A');
   const [bgText, setBgText] = useState('#FFFFFF');
-  
+
   const [copiedFg, setCopiedFg] = useState(false);
   const [copiedBg, setCopiedBg] = useState(false);
 
@@ -461,69 +461,73 @@ export default function ContrastCalculator() {
   const comboAlternatives = useMemo(() => getCombinationAlternatives(fg, bg, minRatio, ratioBoth), [fg, bg, minRatio, ratioBoth]);
 
   return (
-    <div className="max-w-[1440px] mx-auto px-6 w-full flex flex-col gap-6 pb-6">
-      
-      {/* Header and Compliance Status */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="max-w-[1280px] mx-auto px-6 w-full flex flex-col gap-6 pb-6">
+
+      {/* Header and Title */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
         <div>
           <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight leading-none">Contrast Ratio Checker</h1>
-          <p className="text-xs text-gray-500 mt-1.5">🔒 100% client-side computation. No data sent to servers.</p>
-        </div>
-        <div className="flex items-center gap-1.5 border border-gray-200 rounded-lg px-3 py-1 bg-white shadow-sm shrink-0">
-          <span className="text-emerald-600 text-base">🛡️</span>
-          <div className="text-left">
-            <div className="text-[10px] font-bold text-gray-800 uppercase tracking-wider leading-none">WCAG 2.1 & 2.2</div>
-            <div className="text-[9px] text-gray-500 font-semibold leading-none mt-0.5">Compliant Checker</div>
-          </div>
         </div>
       </div>
 
+      {/* Aria-Live Screen Reader region */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        Contrast ratio updated: {ratio.toFixed(2)} to 1. Results: Normal Text is {scores.nAA ? 'Pass' : 'Fail'} AA and {scores.nAAA ? 'Pass' : 'Fail'} AAA. Large Text is {scores.lAA ? 'Pass' : 'Fail'} AA and {scores.lAAA ? 'Pass' : 'Fail'} AAA. UI Components is {scores.ui ? 'Pass' : 'Fail'} AA.
+      </div>
+
       {/* Main Grid: Controls, Live Preview, Contrast Ratio */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        
-        {/* Column 1: Color Inputs Controls */}
-        <div className="col-span-1 lg:col-span-1 flex flex-col gap-4">
-          <div className="flex flex-col gap-4">
-            
-            {/* Card 1: Foreground Color */}
-            <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3">
-              <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-gray-900">Foreground Color (Text)</h3>
-              
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_470px_1fr] gap-6">
+
+        {/* Column 1: Color Inputs Controls (Consolidated single container) */}
+        <section
+          role="region"
+          aria-label="Color Inputs"
+          className="bg-white border border-gray-200 rounded-[4px] p-4 lg:p-5 shadow-sm flex flex-col justify-between gap-4 lg:gap-5 h-auto overflow-visible order-2 lg:order-1"
+        >
+          <div className="grid grid-cols-1 gap-4 lg:gap-5">
+
+            {/* Card Section 1: Foreground Color */}
+            <div className="space-y-2 lg:space-y-3">
+              <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-gray-900">Foreground Color</h3>
+
               <div className="flex items-center gap-2.5">
                 {/* Swatch Color Picker */}
-                <div className="relative shrink-0">
-                  <div className="w-10 h-10 rounded-lg border border-gray-200 shadow-inner overflow-hidden" style={{ backgroundColor: fg }}></div>
-                  <div className="absolute -top-2 -left-2 bg-white border border-gray-200 rounded-full p-1 text-gray-500 shadow-sm z-10 pointer-events-none">
+                <div className="relative shrink-0 focus-within:ring-2 focus-within:ring-black focus-within:ring-offset-2 rounded-[4px]">
+                  <div className="w-10 h-10 rounded-[4px] border border-gray-200 shadow-inner overflow-hidden" style={{ backgroundColor: fg }}></div>
+                  <div className="absolute -top-2 -left-2 bg-white border border-gray-200 rounded-[4px] p-1 text-gray-500 shadow-sm z-10 pointer-events-none">
                     <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                   </div>
-                  <input 
-                    type="color" 
-                    value={fg} 
+                  <input
+                    type="color"
+                    value={fg}
                     onChange={(e) => {
                       setFg(e.target.value.toUpperCase());
                       setFgText(e.target.value.toUpperCase());
-                    }} 
-                    className="absolute opacity-0 w-14 h-14 -top-2 -left-2 cursor-pointer z-20" 
+                    }}
+                    className="absolute opacity-0 w-14 h-14 -top-2 -left-2 cursor-pointer z-20"
+                    aria-label="Foreground Color Picker"
                   />
                 </div>
-                
+
                 {/* Hex / RGB / HSL Text Field */}
                 <div className="relative flex-1">
-                  <input 
-                    type="text" 
-                    value={fgText} 
-                    onChange={(e) => handleFgTextChange(e.target.value)} 
+                  <input
+                    type="text"
+                    value={fgText}
+                    onChange={(e) => handleFgTextChange(e.target.value)}
                     onBlur={handleFgBlur}
-                    placeholder="e.g. #0A0A0A, 10,10,10, or 0,0%,4%"
-                    className="w-full px-2.5 py-2 border border-gray-200 rounded-lg font-mono text-xs uppercase focus:ring-2 focus:ring-black focus:outline-none bg-gray-50/50 font-bold text-gray-900" 
+                    placeholder="e.g. #0A0A0A"
+                    aria-label="Foreground Color Hex Code"
+                    className="w-full px-2.5 py-2 border border-gray-200 rounded-[4px] font-mono text-xs uppercase focus:ring-2 focus:ring-black focus:outline-none bg-gray-50/50 font-bold text-gray-900"
                   />
                 </div>
-                
+
                 {/* Copy Button */}
-                <button 
-                  onClick={() => copyToClipboard(fg, 'fg')} 
-                  className="relative p-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors shadow-sm shrink-0 w-9 h-9 flex items-center justify-center"
+                <button
+                  onClick={() => copyToClipboard(fg, 'fg')}
+                  className="relative p-2 bg-black hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 text-yellow-400 transition-colors shadow-sm shrink-0 w-9 h-9 flex items-center justify-center rounded-[4px] border-transparent"
                   title="Copy Hex"
+                  aria-label="Copy Foreground Hex Code"
                 >
                   {copiedFg && (
                     <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-[10px] font-bold px-2 py-1 rounded shadow-lg whitespace-nowrap z-50">
@@ -533,7 +537,7 @@ export default function ContrastCalculator() {
                   {copiedFg ? (
                     <span className="text-emerald-500 font-bold text-sm">✓</span>
                   ) : (
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <svg className="w-3.5 h-3.5 text-yellow-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
                     </svg>
                   )}
@@ -541,66 +545,78 @@ export default function ContrastCalculator() {
               </div>
 
               {/* Lightness Slider */}
-              <div className="pt-2 border-t border-gray-100">
-                <div className="flex justify-between items-center text-[10px] font-bold text-gray-400 mb-0.5">
+              <div className="pt-1 lg:pt-2">
+                <div className="flex justify-between items-center text-[10px] font-bold text-gray-400 mb-1">
                   <span>Lightness</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-gray-400 text-xs">🔆</span>
-                  <input 
-                    type="range" 
-                    min="0" 
-                    max="100" 
-                    step="0.1" 
-                    value={fgLightness} 
-                    onChange={handleFgLightnessChange} 
-                    className="flex-1 h-1 bg-gray-200 rounded appearance-none cursor-pointer accent-black" 
+                <div className="flex items-center gap-1.5 lg:gap-2">
+                  <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                  </svg>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={fgLightness}
+                    onChange={handleFgLightnessChange}
+                    className="flex-1 h-1 bg-gray-200 rounded-[4px] appearance-none cursor-pointer accent-black focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+                    aria-label="Foreground Lightness"
                   />
-                  <span className="text-gray-400 text-xs">☀️</span>
+                  <svg className="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="5" />
+                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                  </svg>
                   <span className="text-[10px] font-mono font-bold w-9 text-right text-gray-600">{Math.round(fgLightness)}%</span>
                 </div>
               </div>
             </div>
 
-            {/* Card 2: Background Color */}
-            <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3">
+            <hr className="border-gray-100" />
+
+            {/* Card Section 2: Background Color */}
+            <div className="space-y-2 lg:space-y-3">
               <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-gray-900">Background Color</h3>
-              
+
               <div className="flex items-center gap-2.5">
                 {/* Swatch Color Picker */}
-                <div className="relative shrink-0">
-                  <div className="w-10 h-10 rounded-lg border border-gray-200 shadow-inner overflow-hidden" style={{ backgroundColor: bg }}></div>
-                  <div className="absolute -top-2 -left-2 bg-white border border-gray-200 rounded-full p-1 text-gray-500 shadow-sm z-10 pointer-events-none">
+                <div className="relative shrink-0 focus-within:ring-2 focus-within:ring-black focus-within:ring-offset-2 rounded-[4px]">
+                  <div className="w-10 h-10 rounded-[4px] border border-gray-200 shadow-inner overflow-hidden" style={{ backgroundColor: bg }}></div>
+                  <div className="absolute -top-2 -left-2 bg-white border border-gray-200 rounded-[4px] p-1 text-gray-500 shadow-sm z-10 pointer-events-none">
                     <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                   </div>
-                  <input 
-                    type="color" 
-                    value={bg} 
+                  <input
+                    type="color"
+                    value={bg}
                     onChange={(e) => {
                       setBg(e.target.value.toUpperCase());
                       setBgText(e.target.value.toUpperCase());
-                    }} 
-                    className="absolute opacity-0 w-14 h-14 -top-2 -left-2 cursor-pointer z-20" 
+                    }}
+                    className="absolute opacity-0 w-14 h-14 -top-2 -left-2 cursor-pointer z-20"
+                    aria-label="Background Color Picker"
                   />
                 </div>
-                
+
                 {/* Hex / RGB / HSL Text Field */}
                 <div className="relative flex-1">
-                  <input 
-                    type="text" 
-                    value={bgText} 
-                    onChange={(e) => handleBgTextChange(e.target.value)} 
+                  <input
+                    type="text"
+                    value={bgText}
+                    onChange={(e) => handleBgTextChange(e.target.value)}
                     onBlur={handleBgBlur}
-                    placeholder="e.g. #FFFFFF, 255,255,255, or 0,0%,100%"
-                    className="w-full px-2.5 py-2 border border-gray-200 rounded-lg font-mono text-xs uppercase focus:ring-2 focus:ring-black focus:outline-none bg-gray-50/50 font-bold text-gray-900" 
+                    placeholder="e.g. #FFFFFF"
+                    aria-label="Background Color Hex Code"
+                    className="w-full px-2.5 py-2 border border-gray-200 rounded-[4px] font-mono text-xs uppercase focus:ring-2 focus:ring-black focus:outline-none bg-gray-50/50 font-bold text-gray-900"
                   />
                 </div>
-                
+
                 {/* Copy Button */}
-                <button 
-                  onClick={() => copyToClipboard(bg, 'bg')} 
-                  className="relative p-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors shadow-sm shrink-0 w-9 h-9 flex items-center justify-center"
+                <button
+                  onClick={() => copyToClipboard(bg, 'bg')}
+                  className="relative p-2 bg-black hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 text-yellow-400 transition-colors shadow-sm shrink-0 w-9 h-9 flex items-center justify-center rounded-[4px] border-transparent"
                   title="Copy Hex"
+                  aria-label="Copy Background Hex Code"
                 >
                   {copiedBg && (
                     <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-[10px] font-bold px-2 py-1 rounded shadow-lg whitespace-nowrap z-50">
@@ -610,7 +626,7 @@ export default function ContrastCalculator() {
                   {copiedBg ? (
                     <span className="text-emerald-500 font-bold text-sm">✓</span>
                   ) : (
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <svg className="w-3.5 h-3.5 text-yellow-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
                     </svg>
                   )}
@@ -618,126 +634,188 @@ export default function ContrastCalculator() {
               </div>
 
               {/* Lightness Slider */}
-              <div className="pt-2 border-t border-gray-100">
-                <div className="flex justify-between items-center text-[10px] font-bold text-gray-400 mb-0.5">
+              <div className="pt-1 lg:pt-2">
+                <div className="flex justify-between items-center text-[10px] font-bold text-gray-400 mb-1">
                   <span>Lightness</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-gray-400 text-xs">🔆</span>
-                  <input 
-                    type="range" 
-                    min="0" 
-                    max="100" 
-                    step="0.1" 
-                    value={bgLightness} 
-                    onChange={handleBgLightnessChange} 
-                    className="flex-1 h-1 bg-gray-200 rounded appearance-none cursor-pointer accent-black" 
+                <div className="flex items-center gap-1.5 lg:gap-2">
+                  <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                  </svg>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={bgLightness}
+                    onChange={handleBgLightnessChange}
+                    className="flex-1 h-1 bg-gray-200 rounded-[4px] appearance-none cursor-pointer accent-black focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+                    aria-label="Background Lightness"
                   />
-                  <span className="text-gray-400 text-xs">☀️</span>
+                  <svg className="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="5" />
+                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                  </svg>
                   <span className="text-[10px] font-mono font-bold w-9 text-right text-gray-600">{Math.round(bgLightness)}%</span>
                 </div>
               </div>
             </div>
-            
+
           </div>
 
           {/* Swap & Reset Buttons Row */}
-          <div className="flex gap-3 mt-1 shrink-0">
-            <button 
-              onClick={handleSwap} 
-              className="bg-black text-yellow-400 hover:bg-zinc-800 font-bold px-4 py-2.5 rounded-xl text-xs transition duration-200 flex items-center gap-2 shadow-sm"
+          <div className="flex gap-3 pt-3 lg:pt-4 border-t border-gray-100 shrink-0">
+            <button
+              onClick={handleSwap}
+              className="flex-grow bg-black text-yellow-400 hover:bg-zinc-800 font-bold px-4 py-2.5 rounded-[4px] text-xs transition duration-200 flex items-center justify-center gap-2 shadow-sm cursor-pointer border-transparent focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
             >
-              <span>⇄</span> Swap Colors
+              <svg className="w-3.5 h-3.5 text-yellow-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+              </svg>
+              Swap Colors
             </button>
-            <button 
-              onClick={handleReset} 
-              className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 font-bold px-4 py-2.5 rounded-xl text-xs transition duration-200 flex items-center gap-2 shadow-sm"
+            <button
+              onClick={handleReset}
+              className="flex-grow bg-black text-yellow-400 hover:bg-zinc-800 font-bold px-4 py-2.5 rounded-[4px] text-xs transition duration-200 flex items-center justify-center gap-2 shadow-sm cursor-pointer border-transparent focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
             >
-              <span>🔄</span> Reset
+              <svg className="w-3.5 h-3.5 text-yellow-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              Reset
             </button>
           </div>
-        </div>
+        </section>
 
         {/* Column 2 & 3: Live Preview (Center Column - Expanded) */}
-        <div 
-          className="col-span-1 lg:col-span-2 rounded-[24px] p-8 shadow-sm flex flex-col justify-center items-center text-center min-h-[300px] relative select-none border border-black/5" 
+        <section
+          role="region"
+          aria-label="Live Color Contrast Preview"
+          className="rounded-[4px] p-4 lg:p-6 shadow-sm flex flex-col justify-between items-center text-center h-[220px] lg:h-auto lg:min-h-[300px] max-w-[470px] mx-auto w-full relative select-none border border-black/5 order-1 lg:order-2"
           style={{ backgroundColor: bg, color: fg }}
         >
-          <div className="space-y-6 max-w-lg px-4">
-            <h3 className="text-4xl sm:text-5xl font-bold tracking-tight leading-tight">Tip of the Day</h3>
-            <p className="text-base sm:text-lg font-normal leading-relaxed">
+          {/* Centered Heading */}
+          <h2 className="text-[10px] font-extrabold uppercase tracking-wider opacity-70">Live Preview</h2>
+          
+          <div className="flex-1 flex flex-col justify-center items-center space-y-2 lg:space-y-4 max-w-lg px-4">
+            <h3 className="text-2xl lg:text-4xl font-bold tracking-tight leading-tight">Tip of the Day</h3>
+            <p className="text-xs lg:text-base font-normal leading-relaxed opacity-90">
               Color choices shape perception, emotions, and the way people connect with a design.
             </p>
+            <div className="pt-2">
+              <button 
+                className="px-5 py-2 rounded-[4px] font-extrabold text-xs uppercase tracking-wider transition-all duration-200 shadow-sm border focus:outline-none focus:ring-2 focus:ring-offset-2"
+                style={{ 
+                  backgroundColor: fg, 
+                  color: bg,
+                  borderColor: fg
+                }}
+                aria-label={`Contrast status: ${ratio >= minRatio ? "ok" : "not ok"}`}
+              >
+                {ratio >= minRatio ? "ok" : "not ok"}
+              </button>
+            </div>
           </div>
-        </div>
+        </section>
 
         {/* Column 4: Contrast Ratio (Next to Live Preview) */}
-        <div className="col-span-1 bg-white border border-gray-200 rounded-xl p-5 shadow-sm flex flex-col gap-4">
-          <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Contrast Ratio</h2>
-            <div className="text-center py-4 border border-gray-100 rounded-xl bg-gray-50/50">
-              <div className="text-2xl font-black font-mono text-gray-900 tracking-tight leading-none">
+        <section
+          role="region"
+          aria-label="Contrast Ratio and WCAG Compliance Matrix"
+          className="bg-white border border-gray-200 rounded-[4px] p-4 lg:p-5 shadow-sm flex flex-col justify-between h-auto lg:h-auto gap-2 lg:gap-4 order-3 lg:order-3 overflow-visible"
+        >
+          <div className="space-y-2 lg:space-y-4">
+            <h2 className="text-[10px] lg:text-xs font-bold uppercase tracking-wider text-gray-500">Contrast Ratio</h2>
+            <div className={`text-center py-4 border border-gray-100 rounded-[4px] transition-all duration-300 ${ratio >= minRatio
+              ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/10'
+              : 'bg-red-600 text-white shadow-md shadow-red-600/10'
+              }`}>
+              <div className="text-3xl lg:text-5xl font-black font-mono text-white tracking-tight leading-none">
                 {ratio.toFixed(2)} : 1
               </div>
-              <div className="text-[9px] font-bold text-gray-500 mt-1 uppercase tracking-wider leading-none">
+              <div className={`text-[8px] lg:text-[9px] font-bold mt-0.5 lg:mt-1 uppercase tracking-wider leading-none ${ratio >= minRatio ? 'text-emerald-100' : 'text-red-100'
+                }`}>
                 {getContrastDescription(ratio)}
               </div>
             </div>
           </div>
 
           {/* Accessibility Evaluation Matrix */}
-          <div className="border border-gray-100 rounded-xl overflow-hidden text-xs">
+          <div className="border border-gray-100 rounded-[4px] overflow-hidden text-[10px] lg:text-xs">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="bg-gray-50/70 border-b border-gray-100 text-[10px] font-bold uppercase text-gray-400 tracking-wider">
-                  <th className="px-3 py-2.5 font-bold text-left">Content Type</th>
-                  <th className="px-3 py-2.5 font-bold text-center w-20">AA</th>
-                  <th className="px-3 py-2.5 font-bold text-center w-20">AAA</th>
+                <tr className="bg-gray-50/70 border-b border-gray-100 text-[8px] lg:text-[10px] font-bold uppercase text-gray-400 tracking-wider">
+                  <th className="px-2 lg:px-3 py-1.5 lg:py-2.5 font-bold text-left">Content Type</th>
+                  <th className="px-2 lg:px-3 py-1.5 lg:py-2.5 font-bold text-center w-16 lg:w-20">AA</th>
+                  <th className="px-2 lg:px-3 py-1.5 lg:py-2.5 font-bold text-center w-16 lg:w-20">AAA</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 <tr className="hover:bg-gray-50/40 transition-colors">
-                  <td className="px-3 py-3.5 font-medium text-gray-700">Normal Text</td>
-                  <td className="px-3 py-3.5 text-center"><StatusBadge pass={scores.nAA} /></td>
-                  <td className="px-3 py-3.5 text-center"><StatusBadge pass={scores.nAAA} /></td>
+                  <td className="px-2 lg:px-3 py-1.5 lg:py-3.5 font-medium text-gray-700">Normal Text</td>
+                  <td className="px-2 lg:px-3 py-1.5 lg:py-3.5 text-center"><StatusBadge pass={scores.nAA} /></td>
+                  <td className="px-2 lg:px-3 py-1.5 lg:py-3.5 text-center"><StatusBadge pass={scores.nAAA} /></td>
                 </tr>
                 <tr className="bg-gray-50/20 hover:bg-gray-50/40 transition-colors">
-                  <td className="px-3 py-3.5 font-medium text-gray-700">Large Text</td>
-                  <td className="px-3 py-3.5 text-center"><StatusBadge pass={scores.lAA} /></td>
-                  <td className="px-3 py-3.5 text-center"><StatusBadge pass={scores.lAAA} /></td>
+                  <td className="px-2 lg:px-3 py-1.5 lg:py-3.5 font-medium text-gray-700">Large Text</td>
+                  <td className="px-2 lg:px-3 py-1.5 lg:py-3.5 text-center"><StatusBadge pass={scores.lAA} /></td>
+                  <td className="px-2 lg:px-3 py-1.5 lg:py-3.5 text-center"><StatusBadge pass={scores.lAAA} /></td>
                 </tr>
                 <tr className="hover:bg-gray-50/40 transition-colors">
-                  <td className="px-3 py-3.5 font-medium text-gray-700">UI Components</td>
-                  <td className="px-3 py-3.5 text-center"><StatusBadge pass={scores.ui} /></td>
-                  <td className="px-3 py-3.5 text-center text-gray-300">—</td>
+                  <td className="px-2 lg:px-3 py-1.5 lg:py-3.5 font-medium text-gray-700">UI Components</td>
+                  <td className="px-2 lg:px-3 py-1.5 lg:py-3.5 text-center"><StatusBadge pass={scores.ui} /></td>
+                  <td className="px-2 lg:px-3 py-1.5 lg:py-3.5 text-center text-gray-300">—</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
       </div>
 
       {/* Bottom Panel: Accessible Alternatives (suggestions) */}
-      <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-4 flex-none">
+      <section
+        role="region"
+        aria-label="Accessible Alternatives"
+        className="bg-white border border-gray-200 rounded-[4px] shadow-sm p-4 flex-none"
+      >
         <div className="flex items-center mb-2.5 flex-none gap-4">
-          <div className="flex items-center gap-1.5">
-            <span className="text-base">💡</span>
+          <div className="flex items-center gap-2">
+            <svg className="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
             <h2 className="text-xs font-bold uppercase tracking-wider text-gray-500">Accessible Alternatives</h2>
           </div>
-          <div className="flex bg-gray-100 p-0.5 rounded-lg border border-gray-200">
-            <button onClick={() => handleFilterChange('AA')} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-colors ${filter === 'AA' ? 'bg-white text-black shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>AA</button>
-            <button onClick={() => handleFilterChange('AAA')} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-colors ${filter === 'AAA' ? 'bg-white text-black shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>AAA</button>
+          <div role="group" aria-label="WCAG compliance level filter" className="flex gap-1.5">
+            <button
+              onClick={() => handleFilterChange('AA')}
+              aria-pressed={filter === 'AA'}
+              className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 cursor-pointer ${filter === 'AA'
+                ? 'bg-black text-yellow-400 shadow-sm hover:bg-zinc-800 border border-transparent'
+                : 'bg-white text-gray-500 hover:text-gray-700 border border-gray-200 hover:bg-gray-50'
+                }`}
+            >
+              AA
+            </button>
+            <button
+              onClick={() => handleFilterChange('AAA')}
+              aria-pressed={filter === 'AAA'}
+              className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 cursor-pointer ${filter === 'AAA'
+                ? 'bg-black text-yellow-400 shadow-sm hover:bg-zinc-800 border border-transparent'
+                : 'bg-white text-gray-500 hover:text-gray-700 border border-gray-200 hover:bg-gray-50'
+                }`}
+            >
+              AAA
+            </button>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          
-          {/* Column 1: Keep Foreground */}
+
+          {/* Column 1: Change background only */}
           <div className="space-y-1.5">
             <div className="flex justify-between items-baseline flex-none mb-2">
-              <span className="font-bold text-xs text-gray-900 leading-none">Keep Foreground</span>
-              <span className="font-bold text-xs text-gray-900 leading-none">Change Background</span>
+              <span className="font-bold text-xs text-gray-900 leading-none">Change background only</span>
             </div>
             <div className="grid grid-cols-4 gap-2 flex-none mb-2">
               {bgAlternatives.length > 0 ? (
@@ -745,37 +823,37 @@ export default function ContrastCalculator() {
                   <button
                     key={idx}
                     onClick={() => setBg(alt.hex)}
-                    className="flex flex-col items-center gap-0.5 group focus:outline-none"
+                    aria-label={`Apply background color ${alt.hex} with contrast ratio ${alt.ratio.toFixed(2)} to 1`}
+                    className="flex flex-col items-center gap-0.5 group focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 rounded-[4px]"
                   >
-                    <div 
-                      className="w-full aspect-square rounded border border-gray-200 flex flex-col items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-200 cursor-pointer"
+                    <div
+                      className="w-full aspect-[2/1] rounded-[4px] border border-gray-200 flex flex-col items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-200 cursor-pointer"
                       style={{ backgroundColor: alt.hex, color: fg }}
                     >
                       <span className="font-bold text-sm">Aa</span>
-                      <div className="h-0.5 w-4 rounded-full mt-0.5 opacity-80" style={{ backgroundColor: fg }}></div>
+                      <div className="h-0.5 w-4 rounded-[4px] mt-0.5 opacity-80" style={{ backgroundColor: fg }}></div>
                     </div>
-                    <span className="text-[8px] font-mono text-gray-400 uppercase tracking-tight leading-none">{alt.hex}</span>
+                    <span className="text-[9px] font-mono text-gray-400 uppercase tracking-tight leading-none">{alt.hex}</span>
                     <span className="text-[9px] font-bold text-gray-800 leading-none mt-0.5">{alt.ratio.toFixed(2)}:1</span>
                   </button>
                 ))
               ) : (
-                <div className="col-span-4 flex items-center justify-center text-[10px] font-bold text-gray-400 border border-dashed border-gray-200 rounded p-4 text-center aspect-[4/1]">
+                <div className="col-span-4 flex items-center justify-center text-[10px] font-bold text-gray-400 border border-dashed border-gray-200 rounded-[4px] p-4 text-center aspect-[4/1]">
                   No compliant colors
                 </div>
               )}
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[9px] font-bold text-gray-500 uppercase">Ratio</span>
-              <input type="range" min={minRatio} max={21} step="0.1" value={ratioBg} onChange={(e) => setRatioBg(parseFloat(e.target.value))} className="flex-1 h-1 bg-gray-200 rounded appearance-none cursor-pointer accent-black" />
+              <input type="range" min={minRatio} max={21} step="0.1" value={ratioBg} onChange={(e) => setRatioBg(parseFloat(e.target.value))} className="flex-1 h-1 bg-gray-200 rounded-[4px] appearance-none cursor-pointer accent-black focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2" aria-label="Background alternatives ratio filter" />
               <span className="text-[9px] font-mono text-gray-600 w-5 text-right">{ratioBg.toFixed(1)}</span>
             </div>
           </div>
 
-          {/* Column 2: Keep Background */}
+          {/* Column 2: change foreground only */}
           <div className="space-y-1.5">
             <div className="flex justify-between items-baseline flex-none mb-2">
-              <span className="font-bold text-xs text-gray-900 leading-none">Keep Background</span>
-              <span className="font-bold text-xs text-gray-900 leading-none">Change Foreground</span>
+              <span className="font-bold text-xs text-gray-900 leading-none">Change foreground only</span>
             </div>
             <div className="grid grid-cols-4 gap-2 flex-none mb-2">
               {fgAlternatives.length > 0 ? (
@@ -783,28 +861,29 @@ export default function ContrastCalculator() {
                   <button
                     key={idx}
                     onClick={() => setFg(alt.hex)}
-                    className="flex flex-col items-center gap-0.5 group focus:outline-none"
+                    aria-label={`Apply foreground color ${alt.hex} with contrast ratio ${alt.ratio.toFixed(2)} to 1`}
+                    className="flex flex-col items-center gap-0.5 group focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 rounded-[4px]"
                   >
-                    <div 
-                      className="w-full aspect-square rounded border border-gray-200 flex flex-col items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-200 cursor-pointer"
+                    <div
+                      className="w-full aspect-[2/1] rounded-[4px] border border-gray-200 flex flex-col items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-200 cursor-pointer"
                       style={{ backgroundColor: bg, color: alt.hex }}
                     >
                       <span className="font-bold text-sm">Aa</span>
-                      <div className="h-0.5 w-4 rounded-full mt-0.5 opacity-80" style={{ backgroundColor: alt.hex }}></div>
+                      <div className="h-0.5 w-4 rounded-[4px] mt-0.5 opacity-80" style={{ backgroundColor: alt.hex }}></div>
                     </div>
-                    <span className="text-[8px] font-mono text-gray-400 uppercase tracking-tight leading-none">{alt.hex}</span>
+                    <span className="text-[9px] font-mono text-gray-400 uppercase tracking-tight leading-none">{alt.hex}</span>
                     <span className="text-[9px] font-bold text-gray-800 leading-none mt-0.5">{alt.ratio.toFixed(2)}:1</span>
                   </button>
                 ))
               ) : (
-                <div className="col-span-4 flex items-center justify-center text-[10px] font-bold text-gray-400 border border-dashed border-gray-200 rounded p-4 text-center aspect-[4/1]">
+                <div className="col-span-4 flex items-center justify-center text-[10px] font-bold text-gray-400 border border-dashed border-gray-200 rounded-[4px] p-4 text-center aspect-[4/1]">
                   No compliant colors
                 </div>
               )}
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[9px] font-bold text-gray-500 uppercase">Ratio</span>
-              <input type="range" min={minRatio} max={21} step="0.1" value={ratioFg} onChange={(e) => setRatioFg(parseFloat(e.target.value))} className="flex-1 h-1 bg-gray-200 rounded appearance-none cursor-pointer accent-black" />
+              <input type="range" min={minRatio} max={21} step="0.1" value={ratioFg} onChange={(e) => setRatioFg(parseFloat(e.target.value))} className="flex-1 h-1 bg-gray-200 rounded-[4px] appearance-none cursor-pointer accent-black focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2" aria-label="Foreground alternatives ratio filter" />
               <span className="text-[9px] font-mono text-gray-600 w-5 text-right">{ratioFg.toFixed(1)}</span>
             </div>
           </div>
@@ -821,36 +900,37 @@ export default function ContrastCalculator() {
                   <button
                     key={idx}
                     onClick={() => { setFg(alt.fg); setBg(alt.bg); }}
-                    className="flex flex-col items-center gap-0.5 group focus:outline-none"
+                    aria-label={`Apply foreground color ${alt.fg} and background color ${alt.bg} with contrast ratio ${alt.ratio.toFixed(2)} to 1`}
+                    className="flex flex-col items-center gap-0.5 group focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 rounded-[4px]"
                   >
-                    <div 
-                      className="w-full aspect-square rounded border border-gray-200 flex flex-col items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-200 cursor-pointer"
+                    <div
+                      className="w-full aspect-[2/1] rounded-[4px] border border-gray-200 flex flex-col items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-200 cursor-pointer"
                       style={{ backgroundColor: alt.bg, color: alt.fg }}
                     >
                       <span className="font-bold text-sm">Aa</span>
-                      <div className="h-0.5 w-4 rounded-full mt-0.5 opacity-80" style={{ backgroundColor: alt.fg }}></div>
+                      <div className="h-0.5 w-4 rounded-[4px] mt-0.5 opacity-80" style={{ backgroundColor: alt.fg }}></div>
                     </div>
-                    <span className="text-[7px] font-mono text-gray-400 uppercase tracking-tight leading-none truncate max-w-full">
+                    <span className="text-[9px] font-mono text-gray-400 uppercase tracking-tight leading-none truncate max-w-full">
                       {alt.fg}
                     </span>
                     <span className="text-[9px] font-bold text-gray-800 leading-none mt-0.5">{alt.ratio.toFixed(2)}:1</span>
                   </button>
                 ))
               ) : (
-                <div className="col-span-4 flex items-center justify-center text-[10px] font-bold text-gray-400 border border-dashed border-gray-200 rounded p-4 text-center aspect-[4/1]">
+                <div className="col-span-4 flex items-center justify-center text-[10px] font-bold text-gray-400 border border-dashed border-gray-200 rounded-[4px] p-4 text-center aspect-[4/1]">
                   No compliant colors
                 </div>
               )}
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[9px] font-bold text-gray-500 uppercase">Ratio</span>
-              <input type="range" min={minRatio} max={21} step="0.1" value={ratioBoth} onChange={(e) => setRatioBoth(parseFloat(e.target.value))} className="flex-1 h-1 bg-gray-200 rounded appearance-none cursor-pointer accent-black" />
+              <input type="range" min={minRatio} max={21} step="0.1" value={ratioBoth} onChange={(e) => setRatioBoth(parseFloat(e.target.value))} className="flex-1 h-1 bg-gray-200 rounded-[4px] appearance-none cursor-pointer accent-black focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2" aria-label="Combination alternatives ratio filter" />
               <span className="text-[9px] font-mono text-gray-600 w-5 text-right">{ratioBoth.toFixed(1)}</span>
             </div>
           </div>
 
         </div>
-      </div>
+      </section>
 
     </div>
   );
