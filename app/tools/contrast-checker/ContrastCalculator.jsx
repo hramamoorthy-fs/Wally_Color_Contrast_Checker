@@ -186,6 +186,50 @@ const getCombinationAlternatives = (fgHex, bgHex) => {
   return unique.slice(0, 16);
 };
 
+const parseColorInput = (val) => {
+  const trimmed = val.trim();
+  
+  // Remove degree symbol which is common in HSL displays
+  const cleanVal = trimmed.replace(/°/g, '');
+  
+  // 1. Direct match with colord validity (e.g. rgb(255, 255, 255), hsl(0, 0%, 4%), #ffffff, red)
+  if (colord(cleanVal).isValid()) {
+    return colord(cleanVal).toHex().toUpperCase();
+  }
+  
+  // 2. Comma-separated values check
+  const commaMatch = cleanVal.match(/^(\d{1,3})\s*,\s*(\d{1,3})%?\s*,\s*(\d{1,3})%?$/);
+  if (commaMatch) {
+    const v1 = commaMatch[1];
+    const v2 = commaMatch[2];
+    const v3 = commaMatch[3];
+
+    // If it contains a percent symbol, it is HSL
+    if (cleanVal.includes('%')) {
+      const hslStr = `hsl(${v1}, ${v2}%, ${v3}%)`;
+      if (colord(hslStr).isValid()) {
+        return colord(hslStr).toHex().toUpperCase();
+      }
+    } else {
+      // Treat as RGB by default
+      const rgbStr = `rgb(${v1}, ${v2}, ${v3})`;
+      if (colord(rgbStr).isValid()) {
+        return colord(rgbStr).toHex().toUpperCase();
+      }
+    }
+  }
+
+  // 3. Hex without # (e.g. "ffffff" or "fff")
+  if (/^[0-9A-Fa-f]{3}$|^[0-9A-Fa-f]{6}$/.test(cleanVal)) {
+    const hexStr = `#${cleanVal}`;
+    if (colord(hexStr).isValid()) {
+      return colord(hexStr).toHex().toUpperCase();
+    }
+  }
+  
+  return null;
+};
+
 const StatusBadge = ({ pass }) => (
   pass ? (
     <span className="inline-flex items-center gap-1 text-emerald-600 font-bold text-xs">
@@ -202,9 +246,50 @@ export default function ContrastCalculator() {
   const [fg, setFg] = useState('#0A0A0A'); 
   const [bg, setBg] = useState('#FFFFFF');
 
+  const [fgText, setFgText] = useState('#0A0A0A');
+  const [bgText, setBgText] = useState('#FFFFFF');
+
   const [showMoreBg, setShowMoreBg] = useState(false);
   const [showMoreFg, setShowMoreFg] = useState(false);
   const [showMoreCombo, setShowMoreCombo] = useState(false);
+
+  // Adjust state during render when fg/bg changes externally
+  const [prevFg, setPrevFg] = useState('#0A0A0A');
+  const [prevBg, setPrevBg] = useState('#FFFFFF');
+
+  if (fg !== prevFg) {
+    setPrevFg(fg);
+    setFgText(fg);
+  }
+
+  if (bg !== prevBg) {
+    setPrevBg(bg);
+    setBgText(bg);
+  }
+
+  const handleFgTextChange = (val) => {
+    setFgText(val);
+    const parsed = parseColorInput(val);
+    if (parsed) {
+      setFg(parsed);
+    }
+  };
+
+  const handleBgTextChange = (val) => {
+    setBgText(val);
+    const parsed = parseColorInput(val);
+    if (parsed) {
+      setBg(parsed);
+    }
+  };
+
+  const handleFgBlur = () => {
+    setFgText(fg);
+  };
+
+  const handleBgBlur = () => {
+    setBgText(bg);
+  };
 
   // Calculate derived values during render
   const ratio = useMemo(() => {
@@ -263,9 +348,6 @@ export default function ContrastCalculator() {
   const fgAlternatives = useMemo(() => getForegroundAlternatives(fg, bg), [fg, bg]);
   const comboAlternatives = useMemo(() => getCombinationAlternatives(fg, bg), [fg, bg]);
 
-  const fgRgb = colord(fg).toRgb();
-  const bgRgb = colord(bg).toRgb();
-
   return (
     <div className="max-w-[1440px] mx-auto px-6">
       
@@ -287,12 +369,12 @@ export default function ContrastCalculator() {
       {/* Main Grid: Controls, Live Preview, Contrast Ratio */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         
-        {/* Columns 1 & 2: Color Inputs Controls */}
-        <div className="col-span-1 md:col-span-2 space-y-4 flex flex-col justify-between">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+        {/* Column 1: Color Inputs Controls */}
+        <div className="col-span-1 lg:col-span-1 space-y-4 flex flex-col">
+          <div className="flex flex-col gap-4 flex-1">
             
             {/* Card 1: Foreground Color */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4 flex flex-col justify-between">
+            <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
               <div className="space-y-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">Foreground Color (Text)</h3>
                 
@@ -307,13 +389,14 @@ export default function ContrastCalculator() {
                     />
                   </div>
                   
-                  {/* Hex Text Field */}
+                  {/* Hex / RGB / HSL Text Field */}
                   <div className="relative flex-1">
                     <input 
                       type="text" 
-                      value={fg} 
-                      onChange={(e) => setFg(e.target.value.toUpperCase())} 
-                      maxLength={7} 
+                      value={fgText} 
+                      onChange={(e) => handleFgTextChange(e.target.value)} 
+                      onBlur={handleFgBlur}
+                      placeholder="e.g. #0A0A0A, 10,10,10, or 0,0%,4%"
                       className="w-full px-3 py-2.5 border border-gray-200 rounded-lg font-mono text-sm uppercase focus:ring-2 focus:ring-black focus:outline-none bg-gray-50/50" 
                     />
                   </div>
@@ -328,24 +411,6 @@ export default function ContrastCalculator() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
                     </svg>
                   </button>
-                </div>
-
-                {/* RGB / HSL Readings */}
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <span className="block text-[10px] font-bold uppercase text-gray-400 mb-1">RGB</span>
-                    <div className="bg-gray-50 border border-gray-100 px-3 py-2 rounded-lg text-gray-700 font-mono text-center flex justify-between items-center shadow-sm">
-                      <span>{fgRgb.r}, {fgRgb.g}, {fgRgb.b}</span>
-                      <span className="text-gray-400 text-[10px]">▼</span>
-                    </div>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] font-bold uppercase text-gray-400 mb-1">HSL</span>
-                    <div className="bg-gray-50 border border-gray-100 px-3 py-2 rounded-lg text-gray-700 font-mono text-center flex justify-between items-center shadow-sm">
-                      <span>{Math.round(fgHsl.h)}°, {Math.round(fgHsl.s)}%, {Math.round(fgHsl.l)}%</span>
-                      <span className="text-gray-400 text-[10px]">▼</span>
-                    </div>
-                  </div>
                 </div>
               </div>
 
@@ -372,7 +437,7 @@ export default function ContrastCalculator() {
             </div>
 
             {/* Card 2: Background Color */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4 flex flex-col justify-between">
+            <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
               <div className="space-y-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">Background Color</h3>
                 
@@ -387,13 +452,14 @@ export default function ContrastCalculator() {
                     />
                   </div>
                   
-                  {/* Hex Text Field */}
+                  {/* Hex / RGB / HSL Text Field */}
                   <div className="relative flex-1">
                     <input 
                       type="text" 
-                      value={bg} 
-                      onChange={(e) => setBg(e.target.value.toUpperCase())} 
-                      maxLength={7} 
+                      value={bgText} 
+                      onChange={(e) => handleBgTextChange(e.target.value)} 
+                      onBlur={handleBgBlur}
+                      placeholder="e.g. #FFFFFF, 255,255,255, or 0,0%,100%"
                       className="w-full px-3 py-2.5 border border-gray-200 rounded-lg font-mono text-sm uppercase focus:ring-2 focus:ring-black focus:outline-none bg-gray-50/50" 
                     />
                   </div>
@@ -408,24 +474,6 @@ export default function ContrastCalculator() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
                     </svg>
                   </button>
-                </div>
-
-                {/* RGB / HSL Readings */}
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <span className="block text-[10px] font-bold uppercase text-gray-400 mb-1">RGB</span>
-                    <div className="bg-gray-50 border border-gray-100 px-3 py-2 rounded-lg text-gray-700 font-mono text-center flex justify-between items-center shadow-sm">
-                      <span>{bgRgb.r}, {bgRgb.g}, {bgRgb.b}</span>
-                      <span className="text-gray-400 text-[10px]">▼</span>
-                    </div>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] font-bold uppercase text-gray-400 mb-1">HSL</span>
-                    <div className="bg-gray-50 border border-gray-100 px-3 py-2 rounded-lg text-gray-700 font-mono text-center flex justify-between items-center shadow-sm">
-                      <span>{Math.round(bgHsl.h)}°, {Math.round(bgHsl.s)}%, {Math.round(bgHsl.l)}%</span>
-                      <span className="text-gray-400 text-[10px]">▼</span>
-                    </div>
-                  </div>
                 </div>
               </div>
 
@@ -470,8 +518,8 @@ export default function ContrastCalculator() {
           </div>
         </div>
 
-        {/* Column 3: Live Preview (Center Column) */}
-        <div className="col-span-1 bg-white border border-gray-200 rounded-2xl p-5 shadow-sm flex flex-col h-full">
+        {/* Column 2 & 3: Live Preview (Center Column) */}
+        <div className="col-span-1 lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-5 shadow-sm flex flex-col h-full">
           <h2 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-4">Live Preview</h2>
           <div className="border border-gray-100 rounded-xl p-4 flex-1 flex flex-col justify-between shadow-sm min-h-[220px]" style={{ backgroundColor: bg, color: fg }}>
             <div>
