@@ -396,16 +396,61 @@ export default function ContrastCalculator() {
   const fgLightness = fgHsl.l;
   const bgLightness = bgHsl.l;
 
-  const handleFgLightnessChange = (e) => {
-    const newL = parseFloat(e.target.value);
+  const updateFgLightness = (newL) => {
     const newHex = colord({ ...fgHsl, l: newL }).toHex();
     setFg(newHex.toUpperCase());
   };
 
-  const handleBgLightnessChange = (e) => {
-    const newL = parseFloat(e.target.value);
+  const updateBgLightness = (newL) => {
     const newHex = colord({ ...bgHsl, l: newL }).toHex();
     setBg(newHex.toUpperCase());
+  };
+
+  const handleFgLightnessChange = (e) => {
+    updateFgLightness(parseFloat(e.target.value));
+  };
+
+  const handleBgLightnessChange = (e) => {
+    updateBgLightness(parseFloat(e.target.value));
+  };
+
+  const handleLightnessKeyDown = (e, currentVal, updateFn) => {
+    const step = 1;
+    const largeStep = 10;
+    let newVal = currentVal;
+
+    switch (e.key) {
+      case 'ArrowRight':
+      case 'ArrowUp':
+        newVal = Math.min(100, currentVal + step);
+        e.preventDefault();
+        break;
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        newVal = Math.max(0, currentVal - step);
+        e.preventDefault();
+        break;
+      case 'PageUp':
+        newVal = Math.min(100, currentVal + largeStep);
+        e.preventDefault();
+        break;
+      case 'PageDown':
+        newVal = Math.max(0, currentVal - largeStep);
+        e.preventDefault();
+        break;
+      case 'Home':
+        newVal = 0;
+        e.preventDefault();
+        break;
+      case 'End':
+        newVal = 100;
+        e.preventDefault();
+        break;
+      default:
+        return;
+    }
+
+    updateFn(newVal);
   };
 
   const handleSwap = () => {
@@ -466,7 +511,9 @@ export default function ContrastCalculator() {
       {/* Header and Title */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
         <div>
-          <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight leading-none">Contrast Ratio Checker</h1>
+          <span className="text-xs font-semibold text-gray-500 block mb-1">WALLYAX</span>
+          <h1 className="text-2xl font-semibold text-gray-900 tracking-tight leading-none">Contrast Ratio Checker</h1>
+          <span className="text-base font-semibold text-gray-500 block mt-1.5">{"Don't guess the contrast. Guarantee it."}</span>
         </div>
       </div>
 
@@ -488,7 +535,7 @@ export default function ContrastCalculator() {
 
             {/* Card Section 1: Foreground Color */}
             <div className="space-y-2 lg:space-y-3">
-              <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-gray-900">Foreground Color</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900">Foreground Color</h3>
 
               <div className="flex items-center gap-2.5">
                 {/* Swatch Color Picker */}
@@ -561,6 +608,7 @@ export default function ContrastCalculator() {
                     step="0.1"
                     value={fgLightness}
                     onChange={handleFgLightnessChange}
+                    onKeyDown={(e) => handleLightnessKeyDown(e, fgLightness, updateFgLightness)}
                     className="flex-1 h-1 bg-gray-200 rounded-[4px] appearance-none cursor-pointer accent-black focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
                     aria-label="Foreground Lightness"
                   />
@@ -577,7 +625,7 @@ export default function ContrastCalculator() {
 
             {/* Card Section 2: Background Color */}
             <div className="space-y-2 lg:space-y-3">
-              <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-gray-900">Background Color</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900">Background Color</h3>
 
               <div className="flex items-center gap-2.5">
                 {/* Swatch Color Picker */}
@@ -650,6 +698,7 @@ export default function ContrastCalculator() {
                     step="0.1"
                     value={bgLightness}
                     onChange={handleBgLightnessChange}
+                    onKeyDown={(e) => handleLightnessKeyDown(e, bgLightness, updateBgLightness)}
                     className="flex-1 h-1 bg-gray-200 rounded-[4px] appearance-none cursor-pointer accent-black focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
                     aria-label="Background Lightness"
                   />
@@ -695,18 +744,18 @@ export default function ContrastCalculator() {
           style={{ backgroundColor: bg, color: fg }}
         >
           {/* Centered Heading */}
-          <h2 className="text-[10px] font-extrabold uppercase tracking-wider opacity-70">Live Preview</h2>
-          
+          <h2 className="text-xs font-bold uppercase tracking-wider opacity-70">Live Preview</h2>
+
           <div className="flex-1 flex flex-col justify-center items-center space-y-2 lg:space-y-4 max-w-lg px-4">
             <h3 className="text-2xl lg:text-4xl font-bold tracking-tight leading-tight">Tip of the Day</h3>
             <p className="text-xs lg:text-base font-normal leading-relaxed opacity-90">
               Color choices shape perception, emotions, and the way people connect with a design.
             </p>
             <div className="pt-2">
-              <button 
+              <button
                 className="px-5 py-2 rounded-[4px] font-extrabold text-xs uppercase tracking-wider transition-all duration-200 shadow-sm border focus:outline-none focus:ring-2 focus:ring-offset-2"
-                style={{ 
-                  backgroundColor: fg, 
+                style={{
+                  backgroundColor: fg,
                   color: bg,
                   borderColor: fg
                 }}
@@ -725,7 +774,7 @@ export default function ContrastCalculator() {
           className="bg-white border border-gray-200 rounded-[4px] p-4 lg:p-5 shadow-sm flex flex-col justify-between h-auto lg:h-auto gap-2 lg:gap-4 order-3 lg:order-3 overflow-visible"
         >
           <div className="space-y-2 lg:space-y-4">
-            <h2 className="text-[10px] lg:text-xs font-bold uppercase tracking-wider text-gray-500">Contrast Ratio</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-gray-900">Contrast Ratio</h2>
             <div className={`text-center py-4 border border-gray-100 rounded-[4px] transition-all duration-300 ${ratio >= minRatio
               ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/10'
               : 'bg-red-600 text-white shadow-md shadow-red-600/10'
@@ -737,6 +786,9 @@ export default function ContrastCalculator() {
                 }`}>
                 {getContrastDescription(ratio)}
               </div>
+            </div>
+            <div className={`text-center text-xs font-bold ${ratio >= minRatio ? 'text-emerald-600' : 'text-red-600'}`}>
+              {ratio >= minRatio ? "Great! we got a good combination" : "Oops! We missed it"}
             </div>
           </div>
 
@@ -779,34 +831,55 @@ export default function ContrastCalculator() {
         aria-label="Accessible Alternatives"
         className="bg-white border border-gray-200 rounded-[4px] shadow-sm p-4 flex-none"
       >
-        <div className="flex items-center mb-2.5 flex-none gap-4">
-          <div className="flex items-center gap-2">
-            <svg className="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-            </svg>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-gray-500">Accessible Alternatives</h2>
+        <div className="flex justify-between items-center mb-2.5 flex-none gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-gray-900">Accessible Alternatives</h2>
+            </div>
+            <div role="group" aria-label="WCAG compliance level filter" className="flex gap-1.5">
+              <button
+                onClick={() => handleFilterChange('AA')}
+                aria-pressed={filter === 'AA'}
+                className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 cursor-pointer ${filter === 'AA'
+                  ? 'bg-black text-yellow-400 shadow-sm hover:bg-zinc-800 border border-transparent'
+                  : 'bg-white text-gray-500 hover:text-gray-700 border border-gray-200 hover:bg-gray-50'
+                  }`}
+              >
+                AA
+              </button>
+              <button
+                onClick={() => handleFilterChange('AAA')}
+                aria-pressed={filter === 'AAA'}
+                className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 cursor-pointer ${filter === 'AAA'
+                  ? 'bg-black text-yellow-400 shadow-sm hover:bg-zinc-800 border border-transparent'
+                  : 'bg-white text-gray-500 hover:text-gray-700 border border-gray-200 hover:bg-gray-50'
+                  }`}
+              >
+                AAA
+              </button>
+            </div>
           </div>
-          <div role="group" aria-label="WCAG compliance level filter" className="flex gap-1.5">
+
+          {/* Top Right Info Tooltip */}
+          <div className="relative group inline-block shrink-0">
             <button
-              onClick={() => handleFilterChange('AA')}
-              aria-pressed={filter === 'AA'}
-              className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 cursor-pointer ${filter === 'AA'
-                ? 'bg-black text-yellow-400 shadow-sm hover:bg-zinc-800 border border-transparent'
-                : 'bg-white text-gray-500 hover:text-gray-700 border border-gray-200 hover:bg-gray-50'
-                }`}
+              className="focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 rounded-full cursor-help"
+              aria-label="Info: slide the ratio for more color combination"
             >
-              AA
+              <svg className="w-5 h-5 text-blue-900" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="12" r="10" fill="#DBEAFE" />
+                <path d="M12 17v-6h-1m1-3h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
-            <button
-              onClick={() => handleFilterChange('AAA')}
-              aria-pressed={filter === 'AAA'}
-              className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 cursor-pointer ${filter === 'AAA'
-                ? 'bg-black text-yellow-400 shadow-sm hover:bg-zinc-800 border border-transparent'
-                : 'bg-white text-gray-500 hover:text-gray-700 border border-gray-200 hover:bg-gray-50'
-                }`}
-            >
-              AAA
-            </button>
+            <div className="absolute bottom-full right-0 mb-1.5 hidden group-hover:flex flex-col items-end z-50 pointer-events-none">
+              <div className="bg-gray-900 text-white text-[10px] font-medium px-2 py-1 rounded shadow-md whitespace-nowrap">
+                Slide the ratio for more color combination
+              </div>
+              <div className="w-1.5 h-1.5 bg-gray-900 rotate-45 -mt-[3px] mr-2"></div>
+            </div>
           </div>
         </div>
 
@@ -892,7 +965,6 @@ export default function ContrastCalculator() {
           <div className="space-y-1.5">
             <div className="flex justify-between items-baseline flex-none mb-2">
               <span className="font-bold text-xs text-gray-900 leading-none">Adjust Both</span>
-              <span className="font-bold text-xs text-gray-900 leading-none">Find Combinations</span>
             </div>
             <div className="grid grid-cols-4 gap-2 flex-none mb-2">
               {comboAlternatives.length > 0 ? (
